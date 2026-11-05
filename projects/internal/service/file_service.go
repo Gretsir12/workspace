@@ -132,3 +132,27 @@ func (s *FileService) EditFile(ctx context.Context, body *models.EditFileRequest
 
 	return file, nil
 }
+
+func (s *FileService) DeleteFile(context context.Context, fileId uint32) error {
+	file, err := s.file_r.GetFileByID(context, fileId)
+	if err != nil {
+		return fmt.Errorf("%w: %v", custom_errors.ErrInvalidFile, err)
+	}
+
+	project, err := s.project_r.GetProjectById(context, file.ProjectID)
+	if err != nil {
+		return fmt.Errorf("%w: %v", custom_errors.ErrInvalidFile, err)
+	}
+
+	// TODO: jwt checking
+
+	if err = util.RemoveFile(s.cfg.ProjectPath+project.Path, file.Path); err != nil {
+		return fmt.Errorf("%w: %v", custom_errors.ErrInvalidFile, err)
+	}
+
+	if err := s.file_r.DeleteFile(context, fileId); err != nil {
+		return fmt.Errorf("%w: %v", custom_errors.ErrInvalidFile, err)
+	}
+
+	return nil
+}

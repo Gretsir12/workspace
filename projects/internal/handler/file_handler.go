@@ -85,6 +85,21 @@ func (h *FileHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h *FileHandler) DeleteFile(w http.ResponseWriter, r *http.Request) {
+	file_id, err := strconv.ParseUint(r.PathValue("file_id"), 10, 32)
+	if err != nil {
+		httpserver.ResponseError(w, fmt.Sprintf("Failed to get files: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	if err := h.s.DeleteFile(r.Context(), uint32(file_id)); err != nil {
+		httpserver.ResponseError(w, fmt.Sprintf("Failed to get files: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
 func (h *FileHandler) GetAllProjectFiles(w http.ResponseWriter, r *http.Request) {
 	project_id, err := strconv.ParseUint(r.PathValue("project_id"), 10, 32)
 	if err != nil {
@@ -99,6 +114,7 @@ func (h *FileHandler) GetAllProjectFiles(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(files); err != nil {
 		httpserver.ResponseError(w, fmt.Sprintf("Failed to get files: %v", err), custom_errors.StatusFromError(err))
 		return
