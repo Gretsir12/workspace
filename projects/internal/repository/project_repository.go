@@ -2,7 +2,10 @@ package repository
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"workspaces/internal/platform/config"
+	"workspaces/projects/internal/custom_errors"
 	"workspaces/projects/internal/models"
 
 	"github.com/go-pg/pg/v10"
@@ -22,6 +25,11 @@ func NewProjectRepository(config *config.Config, db *pg.DB) *ProjectRepository {
 
 func (r *ProjectRepository) CreateProject(ctx context.Context, project *models.Project) error {
 	_, err := r.db.ModelContext(ctx, project).Insert()
+
+	var pgErr pg.Error
+	if errors.As(err, &pgErr) && pgErr.Field('C') == "23505" { // unique_violation
+		return fmt.Errorf("%w: %w", custom_errors.ErrProjectAlreadyExists, err)
+	}
 	return err
 }
 
@@ -37,4 +45,9 @@ func (r *ProjectRepository) GetProjectById(ctx context.Context, id uint32) (mode
 		return models.Project{}, err
 	}
 	return project, nil
+}
+
+func (r *ProjectRepository) DeleteProject(ctx context.Context, id uint32) error {
+	_, err := r.db.ModelContext(ctx, &models.Project{ID: id}).WherePK().Delete()
+	return err
 }
